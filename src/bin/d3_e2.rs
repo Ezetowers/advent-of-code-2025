@@ -5,58 +5,57 @@ use std::io::{BufRead, BufReader};
 use advent_of_code_2025::common;
 
 /*---------------------------------------------------------------------------*/
-// Finds the lexicographically largest subsequence of length (total_length - removal_count)
-fn find_max_joltage(battery: &str, removal_count: usize) -> u64 {
-    let l = battery.len();
-    // The target length of the subsequence
-    let target_length = l.saturating_sub(removal_count); 
-
-    if target_length == 0 {
+fn solve(line: &str) -> u64 {
+    let line = line.trim();
+    if line.len() < 12 {
         return 0;
     }
-    
-    let chars: Vec<char> = battery.chars().collect();
+
     let mut stack: Vec<char> = Vec::new();
-    let mut removed_count = 0;
+    let mut removals = line.len() - 12;
 
-    for i in 0..l {
-        let current_char = chars[i];
-        
-        // Pop if we can improve the number's prefix by removing a smaller character,
-        // and we still have removals allowed.
-        while stack.len() > 0 && removed_count < removal_count && current_char > stack[stack.len() - 1] {
-            stack.pop();
-            removed_count += 1;
+    trace!("{}", line);
+    for c in line.chars() {
+        while removals > 0 && !stack.is_empty() && *stack.last().unwrap() < c {
+            trace!("  Removed: {}", stack.pop().unwrap());
+            removals -= 1;
         }
-        
-        stack.push(current_char);
-    }
-    
-    // If we still have removals left (i.e., the string was non-decreasing), 
-    // we must remove the last elements to meet the exact length requirement.
-    while stack.len() > target_length {
-        stack.pop();
+        stack.push(c);
+        trace!("Line: {} - char: {} - stack: {:?}", line, c, stack);
     }
 
-    // Step 2: Reconstruct the number u64
-    let joltage_str: String = stack.iter().collect();
-    joltage_str.parse::<u64>().unwrap_or(0)
+    // If we still need to remove digits, remove them from the end
+    while removals > 0 && !stack.is_empty() {
+        stack.pop();
+        removals -= 1;
+    }
+
+    // The result is the first 12 digits of the stack (in case stack grew larger than 12)
+    // Though the loop above should handle it if we only care about the first 12
+    // actually, if we have leftover digits in stack, we take the first 12.
+    // Wait, the stack might have more than 12 digits if removals reached 0.
+    // The number of digits we want is exactly 12.
+    let result_str: String = stack.iter().take(12).collect();
+    result_str.parse::<u64>().unwrap_or(0)
 }
 
 /*---------------------------------------------------------------------------*/
 
 fn main() -> Result<(), Box<dyn Error>> {
     let _log2 = common::setup_logger();
-    // The input path reads the batteries from the file.
     let reader = BufReader::new(common::setup_input()?);
     let mut total = 0;
 
     for line in reader.lines() {
         let line = line?;
+        if line.trim().is_empty() {
+            continue;
+        }
         trace!("Line: {}", line);
 
-        // We must remove exactly 3 digits (the removal count for this puzzle)
-        let joltage = find_max_joltage(&line, 3);
+        let joltage = solve(&line);
+
+        debug!("Battery: {} - Joltage: {}", line, joltage);
         total += joltage;
     }
 
