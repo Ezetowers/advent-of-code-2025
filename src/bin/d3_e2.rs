@@ -17,7 +17,7 @@ fn solve(line: &str) -> u64 {
     trace!("{}", line);
     for c in line.chars() {
         while removals > 0 && !stack.is_empty() && *stack.last().unwrap() < c {
-            trace!("  Removed: {}", stack.pop().unwrap());
+            stack.pop();
             removals -= 1;
         }
         stack.push(c);
